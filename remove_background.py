@@ -1,5 +1,6 @@
 import argparse
 from collections import deque
+from pathlib import Path
 from PIL import Image
 
 
@@ -9,10 +10,21 @@ def is_similar_color(c1, c2, tolerance):
 
 
 def remove_background_bfs(
-    image_path, output_path, start_corner="top-left", tolerance=10
+    image_path, output_path="output.png", start_corner="top-left", tolerance=10
 ):
+    input_path = Path(image_path)
+    if not input_path.exists():
+        print(f"错误: 找不到文件 {image_path}")
+        return
+
+    # 确定输出文件路径：保存至输入文件所在的文件夹
+    input_dir = input_path.parent
+    out_path = Path(output_path) if output_path else Path("output.png")
+    if not out_path.is_absolute():
+        out_path = input_dir / out_path
+
     # 打开图片并转换为 RGBA 模式
-    img = Image.open(image_path).convert("RGBA")
+    img = Image.open(input_path).convert("RGBA")
     width, height = img.size
     pixels = img.load()
 
@@ -56,8 +68,8 @@ def remove_background_bfs(
                     queue.append((nx, ny))
 
     # 保存结果为 PNG
-    img.save(output_path, "PNG")
-    print(f"成功导出透明背景图像至: {output_path}")
+    img.save(str(out_path), "PNG")
+    print(f"成功导出透明背景图像至: {out_path}")
 
 
 def main():
@@ -70,7 +82,7 @@ def main():
         "-o",
         "--output",
         default="output.png",
-        help="输出 PNG 图像路径 (默认: output.png)",
+        help="输出 PNG 图像路径 (默认: 输入文件所在文件夹下的 output.png)",
     )
     parser.add_argument(
         "-c",

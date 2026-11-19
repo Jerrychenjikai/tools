@@ -34,19 +34,26 @@ def process_image_to_scanned_look(img_path):
         
         return final_img
 
-def scan_folder_to_pdf(folder_path, output_pdf_path):
-    folder = Path(folder_path)
+def scan_folder_to_pdf(folder_path, output_pdf_path="output.pdf"):
+    target = Path(folder_path)
     
-    if not folder.is_dir():
-        print(f"错误: 路径 '{folder_path}' 不是有效的文件夹！", file=sys.stderr)
+    if target.is_file():
+        if target.suffix.lower() not in IMAGE_EXTENSIONS:
+            print(f"错误: 文件 '{folder_path}' 不是受支持的图片格式！", file=sys.stderr)
+            sys.exit(1)
+        target_dir = target.parent
+        image_files = [target]
+    elif target.is_dir():
+        target_dir = target
+        # 扫描非递归文件，仅提取图片格式
+        image_files = [
+            f for f in target.iterdir()
+            if f.is_file() and f.suffix.lower() in IMAGE_EXTENSIONS
+        ]
+    else:
+        print(f"错误: 路径 '{folder_path}' 不是有效的文件夹或图片文件！", file=sys.stderr)
         sys.exit(1)
         
-    # 扫描非递归文件，仅提取图片格式
-    image_files = [
-        f for f in folder.iterdir()
-        if f.is_file() and f.suffix.lower() in IMAGE_EXTENSIONS
-    ]
-    
     if not image_files:
         print(f"提示: 文件夹 '{folder_path}' 内未查找到图片文件。")
         return
@@ -54,6 +61,11 @@ def scan_folder_to_pdf(folder_path, output_pdf_path):
     # 按文件名 (字典序) 排序
     image_files.sort(key=lambda x: x.name)
     print(f"找到 {len(image_files)} 张图片，准备按字典序合成...")
+
+    # 确定输出文件路径：保存至输入文件所在的文件夹
+    out_path = Path(output_pdf_path) if output_pdf_path else Path("output.pdf")
+    if not out_path.is_absolute():
+        out_path = target_dir / out_path
 
     # 使用临时文件夹存放处理完的图片
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -68,8 +80,8 @@ def scan_folder_to_pdf(folder_path, output_pdf_path):
             processed_paths.append(str(temp_img_path))
 
         # 将所有图片无损合成 PDF
-        print(f"正在生成 PDF 文件: {output_pdf_path} ...")
-        with open(output_pdf_path, "wb") as f:
+        print(f"正在生成 PDF 文件: {out_path} ...")
+        with open(out_path, "wb") as f:
             f.write(img2pdf.convert(processed_paths))
             
     print("完成！PDF 文件已生成。")
@@ -81,13 +93,13 @@ def main():
     parser.add_argument(
         "folder", 
         type=str, 
-        help="包含图片的文件夹路径"
+        help="包含图片的文件夹路径或图片文件路径"
     )
     parser.add_argument(
         "-o", "--output", 
         type=str, 
         default="output.pdf", 
-        help="输出 PDF 的文件名或路径 (默认: output.pdf)"
+        help="输出 PDF 的文件名或路径 (默认: 输入文件所在文件夹下的 output.pdf)"
     )
 
     args = parser.parse_args()
