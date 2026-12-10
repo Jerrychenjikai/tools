@@ -6,7 +6,8 @@ from PIL import Image, UnidentifiedImageError, ImageOps
 TARGET_RESOLUTIONS = [
     (2732, 2048),
     (2622, 1206),
-    (2880, 1800)
+    (2880, 1800),
+    (3840, 1646),
 ]
 
 # 支持的常见图片后缀名（Pillow 实际支持更多，这里用于快速过滤非图片文件）
